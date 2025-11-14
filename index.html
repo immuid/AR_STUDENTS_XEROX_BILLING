@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AR Students Xerox Shop - Calculator</title>
+  <style>
+    :root{ --bg:#f6f8fb; --card:#ffffff; --text:#14213d; --accent:#0284c7; }
+    [data-theme="dark"]{ --bg:#0b1220; --card:#071221; --text:#e6eef8; --accent:#7dd3fc }
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial,Helvetica,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--text);}
+    header{display:flex;align-items:center;gap:16px;padding:18px 22px;background:linear-gradient(90deg,rgba(0,0,0,0.03),transparent);}
+    .logo{width:72px;height:72px;border-radius:8px;background:#ddd;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .logo img{width:100%;height:100%;object-fit:contain}
+    .title{font-size:20px;font-weight:700}
+    .toolbar{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .icon-btn{background:var(--card);border:1px solid rgba(0,0,0,0.06);padding:8px;border-radius:8px;cursor:pointer}
+    main{display:flex;gap:16px;padding:18px}
+    .left{flex:1;display:flex;flex-direction:column;gap:12px}
+    .rate-card{background:var(--card);padding:12px;border-radius:10px;display:flex;flex-direction:column;gap:6px}
+    .rates pre{margin:0;font-family:monospace;background:transparent}
+    .customers{display:flex;flex-wrap:wrap;gap:12px}
+    .customer{width:320px;background:var(--card);padding:12px;border-radius:10px;box-shadow:0 2px 6px rgba(2,6,23,0.04)}
+    .cust-header{display:flex;align-items:center;gap:8px;justify-content:space-between}
+    .cust-header h4{margin:0}
+    .fields{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    label{font-size:13px}
+    input[type=number],input[type=text]{padding:8px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)}
+    .row{display:flex;gap:8px}
+    .row .flex{flex:1}
+    .small{width:90px}
+    .actions{display:flex;gap:8px;margin-top:8px}
+    .btn{padding:8px 12px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--text);border:1px solid rgba(0,0,0,0.06)}
+    .sidebar{width:360px;display:flex;flex-direction:column;gap:12px}
+    .side-card{background:var(--card);padding:12px;border-radius:10px;height:calc(100vh - 120px);overflow:auto}
+    .cust-list{display:flex;flex-direction:column;gap:8px}
+    .cust-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,0.02)}
+    .badge{background:var(--accent);color:#fff;padding:6px;border-radius:6px}
+    footer{padding:10px;text-align:center;color:rgba(0,0,0,0.45)}
+    .settings-panel{position:fixed;right:20px;top:20px;width:360px;background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 30px rgba(2,6,23,0.12);display:none;z-index:60}
+    .settings-panel.open{display:block}
+    .file-note{font-size:12px;color:rgba(0,0,0,0.5)}
+    .plus-btn{background:linear-gradient(90deg,var(--accent),#5eead4);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;border:none;cursor:pointer}
+    .close-icon{cursor:pointer;font-size:20px;padding:4px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" id="logoPreview">AR</div>
+    <div>
+      <div class="title">AR Students Xerox Shop — Quick Calculator</div>
+      <div style="font-size:12px;color:rgba(0,0,0,0.45)">Used by shop owner — no DB, file-based rates</div>
+    </div>
+    <div class="toolbar">
+      <button class="icon-btn" id="openSettings">⚙️ Settings</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="rate-card">
+        <strong>Rate chart (loaded from <code>rates.txt</code> if served)</strong>
+        <div class="rates" id="ratesDisplay"></div>
+        <div class="file-note">If your folder is served with Live Server, a <code>rates.txt</code> placed beside this HTML will be automatically loaded on open. Format: <code>key=value</code> lines. Example keys in Settings.</div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h3>Customers</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="plus-btn" id="addCustomer">+</button>
+          <button class="btn secondary" id="clearAll">Clear All (paid)</button>
+        </div>
+      </div>
+
+      <div class="customers" id="customers"></div>
+
+    </section>
+
+    <aside class="sidebar">
+      <div class="side-card">
+        <h4>Active Bills</h4>
+        <div class="cust-list" id="activeList"></div>
+      </div>
+      <div class="side-card">
+        <h4>Quick Totals</h4>
+        <div id="quickTotals">No customers yet</div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="settings-panel" id="settings">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Settings</h3>
+      <span id="closeSettings" class="close-icon">&times;</span>
+    </div>
+
+    <div style="margin-top:8px">
+      <label>Upload logo (preview will persist in localStorage)</label><br>
+      <input type="file" id="logoFile" accept="image/*"><br><br>
+      <label>Theme</label><br>
+      <select id="themeSel">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <hr>
+    <div>
+      <label>Rates editor</label>
+      <textarea id="ratesEditor" style="width:100%;height:150px;margin-top:8px;font-family:monospace"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="saveRates">Save Rates (download .txt)</button>
+        <button class="btn secondary" id="applyRates">Apply (in-memory)</button>
+        <button class="btn secondary" id="reloadRates">Reload from server</button>
+      </div>
+      <div class="file-note" style="margin-top:8px">When you press Save Rates we will download a <code>rates.txt</code> which you can replace in the same folder as this HTML (if using Live Server). If your environment supports the File System Access API, the file can be written directly (not implemented here for broad compatibility).</div>
+    </div>
+  </div>
+
+  <footer>
+    Tip: Use Live Server in VS Code for smooth file fetch and to allow fetching <code>rates.txt</code> from the same folder.
+  </footer>
+
+  <script>
+    // Default rates as fallback
+    const defaultRates = {
+      xerox_one_side:1.25,
+      print_single_up_to_10:2.0,
+      print_single_above_10:1.25,
+      print_double_above_150:1.0, // pages from 151th charged 1
+      color_one:10.0
+    };
+
+    let rates = {...defaultRates};
+
+    const ratesKeys = {
+      xerox_one_side: 'Xerox 1 side',
+      print_single_up_to_10: 'Print single (1-10 per page)',
+      print_single_above_10: 'Print single (from 11th page)',
+      print_double_above_150: 'Print double (from 151th page)',
+      color_one: 'Colour per page'
+    };
+
+    // util: parse key=value lines
+    function parseRatesText(txt){
+      const obj={};
+      txt.split(/\r?\n/).forEach(line=>{
+        const s=line.trim(); if(!s||s.startsWith('#')) return;
+        const parts = s.split('=');
+        const k = parts.shift();
+        const v = parts.join('=');
+        if(!k) return; obj[k.trim()] = parseFloat((v||'').trim());
+      });
+      return obj;
+    }
+
+    function ratesToText(obj){
+      return Object.keys(ratesKeys).map(k=>`${k}=${obj[k] ?? ''}`).join('\n');
+    }
+
+    // try fetch rates.txt from same folder (works when served via Live Server)
+    async function loadRatesFromFile(){
+      try{
+        const resp = await fetch('rates.txt');
+        if(!resp.ok) throw new Error('not found');
+        const txt = await resp.text();
+        const parsed = parseRatesText(txt);
+        rates = {...rates,...parsed};
+        refreshRatesUI();
+        document.getElementById('ratesEditor').value = ratesToText(rates);
+      }catch(e){
+        console.warn('rates.txt not loaded - using defaults');
+        rates = {...defaultRates};
+        refreshRatesUI();
+        document.getElementById('ratesEditor').value = ratesToText(rates);
+      }
+    }
+
+    function refreshRatesUI(){
+      const el = document.getElementById('ratesDisplay');
+      el.innerHTML = '';
+      for(const k of Object.keys(ratesKeys)){
+        const name = ratesKeys[k];
+        const v = (rates[k]!==undefined)?rates[k]:'';
+        const p = document.createElement('div');
+        p.innerHTML = `<strong>${name}:</strong> ₹ ${v}`;
+        el.appendChild(p);
+      }
+    }
+
+    // customers management
+    let customerId = 0; // starts at 0 so first customer becomes #1
+    const customers = new Map(); // id => data
+
+    // helper: robust parse of others field (supports "10,20" or "spiral:20, 10" etc)
+    function parseOthersField(text){
+      if(!text) return 0;
+      return text.split(',').map(tok=>{
+        const t = tok.trim(); if(!t) return 0;
+        // find number inside token (supports formats like "spiral:20", "20", "20 INR")
+        const m = t.match(/-?\d+(?:\.\d+)?/);
+        return m? parseFloat(m[0]) : 0;
+      }).reduce((a,b)=>a+b,0);
+    }
+
+    function createCustomerCard(id){
+      const card = document.createElement('div');
+      card.className='customer';
+      card.dataset.id=id;
+      card.innerHTML = `
+        <div class="cust-header">
+          <h4>Customer #${id}</h4>
+          <div>
+            <button class="btn secondary payBtn">Paid</button>
+            <button class="btn secondary cloneBtn">⤴</button>
+          </div>
+        </div>
+        <div class="fields">
+          <label>Xerox (pages)</label>
+          <input type="number" min="0" placeholder="0" onkeydown="return !['e','E','+','-'].includes(event.key)" class="xerox" />
+
+          <label>Printout single side (pages)</label>
+          <input type="number" min="0" placeholder="0" onkeydown="return !['e','E','+','-'].includes(event.key)" class="printSingle" />
+
+          <label>Printout double side (pages)</label>
+          <input type="number" min="0" placeholder="0" onkeydown="return !['e','E','+','-'].includes(event.key)" class="printDouble" />
+
+          <label>Colour printout (pages)</label>
+          <input type="number" min="0" placeholder="0" onkeydown="return !['e','E','+','-'].includes(event.key)" class="colour" />
+
+          <label>Others (comma separated amounts or item:amount)</label>
+          <input type="text" value="" class="others" placeholder="10,20,30 -> Spiral,lamination, etc..." />
+
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>Total: <strong class="totalVal">₹ 0</strong></div>
+            <div class="actions">
+              <button class="btn calcBtn">Calc</button>
+              <button class="btn secondary clearBtn">Clear</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // events
+      const xerox = card.querySelector('.xerox');
+      const ps = card.querySelector('.printSingle');
+      const pd = card.querySelector('.printDouble');
+      const col = card.querySelector('.colour');
+      const othersInput = card.querySelector('.others');
+      const calcBtn = card.querySelector('.calcBtn');
+      const totalVal = card.querySelector('.totalVal');
+      const payBtn = card.querySelector('.payBtn');
+      const clearBtn = card.querySelector('.clearBtn');
+      const cloneBtn = card.querySelector('.cloneBtn');
+
+      function computeAndShow(){
+        const x = Number(xerox.value)||0;
+        const s = Number(ps.value)||0;
+        const d = Number(pd.value)||0;
+        const c = Number(col.value)||0;
+        const othersText = (othersInput.value||'').trim();
+
+        const xeroxAmount = x * Number(rates.xerox_one_side || 0);
+
+        const singleUpTo10 = Math.min(s,10);
+        const singleAbove = Math.max(0,s-10);
+        const singleAmount = singleUpTo10 * Number(rates.print_single_up_to_10 || 0) + singleAbove * Number(rates.print_single_above_10 || 0);
+
+        const upTo150 = Math.min(d,150);
+        const above150 = Math.max(0,d-150);
+        const upTo150_amt = Math.min(upTo150,10)*Number(rates.print_single_up_to_10||0) + Math.max(0,upTo150-10)*Number(rates.print_single_above_10||0);
+        const above150_amt = above150 * Number(rates.print_double_above_150||0);
+        const doubleAmount = upTo150_amt + above150_amt;
+
+        const colourAmount = c * Number(rates.color_one || 0);
+
+        const othersAmount = parseOthersField(othersText);
+
+        const total = Math.round((xeroxAmount + singleAmount + doubleAmount + colourAmount + othersAmount)*100)/100;
+        totalVal.textContent = `₹ ${total}`;
+
+        const data = {xeroxAmount,singleAmount,doubleAmount,colourAmount,othersAmount,total};
+        customers.set(id,data);
+        updateActiveList();
+      }
+
+      // calc on enter key and on Calc button
+      [xerox,ps,pd,col,othersInput].forEach(inp=>{
+        if(!inp) return;
+        inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ computeAndShow(); e.preventDefault(); } });
+        inp.addEventListener('blur',computeAndShow);
+      });
+      if(calcBtn) calcBtn.addEventListener('click',computeAndShow);
+      if(clearBtn) clearBtn.addEventListener('click',()=>{ xerox.value=ps.value=pd.value=col.value='0'; othersInput.value=''; computeAndShow(); });
+
+      if(payBtn) payBtn.addEventListener('click',()=>{ customers.delete(id); card.remove(); updateActiveList(); });
+
+      if(cloneBtn) cloneBtn.addEventListener('click',()=>{ const newId = ++customerId; addCustomer({x: Number(xerox.value)||0, s: Number(ps.value)||0, d: Number(pd.value)||0, c: Number(col.value)||0, othersText: othersInput.value||''}, newId) });
+
+      // initial compute
+      computeAndShow();
+
+      return card;
+    }
+
+    function addCustomer(pref, specificId){
+      const id = specificId || ++customerId;
+      const container = document.getElementById('customers');
+      const card = createCustomerCard(id);
+      container.appendChild(card);
+
+      // if pref given, set values
+      if(pref){
+        card.querySelector('.xerox').value = pref.x||0;
+        card.querySelector('.printSingle').value = pref.s||0;
+        card.querySelector('.printDouble').value = pref.d||0;
+        card.querySelector('.colour').value = pref.c||0;
+        card.querySelector('.others').value = pref.othersText||'';
+        // trigger compute
+        const b = card.querySelector('.calcBtn'); if(b) b.click();
+      }
+
+      updateActiveList();
+      return id;
+    }
+
+    function updateActiveList(){
+      const el = document.getElementById('activeList');
+      el.innerHTML = '';
+      let totalAll = 0;
+      for(const [id,data] of customers.entries()){
+        const item = document.createElement('div');
+        item.className='cust-item';
+        item.innerHTML = `<div>Cust #${id}</div><div><span class="badge">₹ ${data.total}</span></div>`;
+        el.appendChild(item);
+        totalAll += Number(data.total||0);
+      }
+      document.getElementById('quickTotals').textContent = customers.size? `Customers: ${customers.size}  |  Grand Total: ₹ ${Math.round(totalAll*100)/100}` : 'No customers yet';
+    }
+
+    // settings handlers (guarded)
+    const closeBtn = document.getElementById('closeSettings');
+    if(closeBtn) closeBtn.addEventListener('click',()=>{ document.getElementById('settings').classList.remove('open'); });
+    const openBtn = document.getElementById('openSettings');
+    if(openBtn) openBtn.addEventListener('click',()=>{ document.getElementById('settings').classList.toggle('open'); });
+
+    const logoFile = document.getElementById('logoFile');
+    if(logoFile) logoFile.addEventListener('change',async(e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const data = await f.arrayBuffer();
+      const b64 = await blobToBase64(new Blob([data]));
+      localStorage.setItem('arshop_logo', b64);
+      renderLogo();
+    });
+
+    function blobToBase64(blob){
+      return new Promise((res)=>{ const r = new FileReader(); r.onloadend = ()=>res(r.result); r.readAsDataURL(blob); });
+    }
+
+    function renderLogo(){
+      const b = localStorage.getItem('arshop_logo');
+      const el = document.getElementById('logoPreview');
+      if(el){ if(b){ el.innerHTML = `<img src="${b}" alt="logo"/>`; } else { el.textContent = 'AR'; } }
+    }
+
+    const themeSel = document.getElementById('themeSel');
+    if(themeSel) themeSel.addEventListener('change',e=>{ const t = e.target.value; document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light'); localStorage.setItem('arshop_theme', t); });
+
+    const saveRatesBtn = document.getElementById('saveRates');
+    if(saveRatesBtn) saveRatesBtn.addEventListener('click',()=>{ const txt = document.getElementById('ratesEditor').value; const blob = new Blob([txt],'text/plain'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='rates.txt'; a.click(); URL.revokeObjectURL(a.href); alert('rates.txt downloaded. Replace the rates.txt in the site folder if you are using Live Server to make it permanent.'); });
+
+    const applyRatesBtn = document.getElementById('applyRates');
+    if(applyRatesBtn) applyRatesBtn.addEventListener('click',()=>{ const txt = document.getElementById('ratesEditor').value; const parsed = parseRatesText(txt); rates = {...rates,...parsed}; refreshRatesUI(); alert('Rates applied in memory. Use Save Rates to download a file for persistence.'); });
+
+    const reloadRatesBtn = document.getElementById('reloadRates');
+    if(reloadRatesBtn) reloadRatesBtn.addEventListener('click',()=>{ loadRatesFromFile(); });
+
+    const addCustBtn = document.getElementById('addCustomer'); if(addCustBtn) addCustBtn.addEventListener('click',()=>addCustomer());
+    const clearAllBtn = document.getElementById('clearAll'); if(clearAllBtn) clearAllBtn.addEventListener('click',()=>{ customers.clear(); const c = document.getElementById('customers'); if(c) c.innerHTML=''; updateActiveList(); });
+
+    // removed download/export button listeners to avoid errors when element not present
+
+    function init(){
+      // theme & logo
+      const t = localStorage.getItem('arshop_theme')||'light'; if(document.getElementById('themeSel')) document.getElementById('themeSel').value=t; document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light');
+      renderLogo();
+      // load rates then set editor and UI
+      loadRatesFromFile().then(()=>{
+        const editor = document.getElementById('ratesEditor'); if(editor) editor.value = ratesToText(rates);
+      }).catch(()=>{});
+      // add one customer by default
+      addCustomer();
+    }
+
+    init();
+  </script>
+</body>
+</html>

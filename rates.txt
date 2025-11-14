@@ -1,0 +1,5 @@
+xerox_one_side=1.25
+print_single_up_to_10=2
+print_single_above_10=1.25
+print_double_above_150=1
+color_one=10
