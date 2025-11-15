@@ -50,7 +50,7 @@
     <div class="logo" id="logoPreview">AR</div>
     <div>
       <div class="title">AR Students Xerox Shop — Quick Calculator</div>
-      <div style="font-size:12px;color:rgba(0,0,0,0.45)">Used by shop owner — no DB, file-based rates</div>
+      <div style="font-size:12px;color:rgba(0,0,0,0.45)">Used by shop owner — file-based rates</div>
     </div>
     <div class="toolbar">
       <button class="icon-btn" id="openSettings">⚙️ Settings</button>
@@ -137,7 +137,7 @@
       xerox_one_side: 'Xerox 1 side',
       print_single_up_to_10: 'Print single (1-10 per page)',
       print_single_above_10: 'Print single (from 11th page)',
-      print_double_above_150: 'Print double (from 151th page)',
+      print_double_above_150: 'Print double (above 150 page from 11th page)',
       color_one: 'Colour per page'
     };
 
@@ -266,11 +266,25 @@
         const singleAbove = Math.max(0,s-10);
         const singleAmount = singleUpTo10 * Number(rates.print_single_up_to_10 || 0) + singleAbove * Number(rates.print_single_above_10 || 0);
 
-        const upTo150 = Math.min(d,150);
-        const above150 = Math.max(0,d-150);
-        const upTo150_amt = Math.min(upTo150,10)*Number(rates.print_single_up_to_10||0) + Math.max(0,upTo150-10)*Number(rates.print_single_above_10||0);
-        const above150_amt = above150 * Number(rates.print_double_above_150||0);
-        const doubleAmount = upTo150_amt + above150_amt;
+        //const upTo150 = Math.min(d,150);
+        //const above150 = Math.max(0,d-150);
+        //const upTo150_amt = Math.min(upTo150,10)*Number(rates.print_single_up_to_10||0) + Math.max(0,upTo150-10)*Number(rates.print_single_above_10||0);
+        //const above150_amt = above150 * Number(rates.print_double_above_150||0);
+        //const doubleAmount = upTo150_amt + above150_amt;
+
+        let doubleAmount = 0;
+
+const first10 = Math.min(d, 10);
+doubleAmount += first10 * Number(rates.print_single_up_to_10 || 0);
+
+if (d <= 150) {
+    // Pages 11 to d use 1.25
+    doubleAmount += Math.max(0, d - 10) * Number(rates.print_single_above_10 || 0);
+} else {
+    // Pages 11 onward use 1 rupee
+    doubleAmount += Math.max(0, d - 10) * Number(rates.print_double_above_150 || 0);
+}
+
 
         const colourAmount = c * Number(rates.color_one || 0);
 
